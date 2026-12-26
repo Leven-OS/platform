@@ -1,0 +1,23 @@
+#!/bin/bash
+# Stand-in for CUPS commands, copied as lpstat, lpoptions, lp and cancel. Output format follows CUPS 2.4.
+# State is in $CUPS_FAKE: queue, defaults, record. Without "is_running" the service is down.
+S=$CUPS_FAKE; echo "$(basename "$0") $*" >> "$S/record"
+[ "${LC_ALL:-}" = C.UTF-8 ] || { echo "Výpis je přeložený a nejde přečíst"; exit 0; }
+is_running() { [ -e "$S/is_running" ]; }
+case "$(basename "$0") $*" in
+"lpstat -r") is_running && echo "scheduler is running" || echo "scheduler is not running" ;;
+"lpstat -l -e") is_running || exit 0; sleep 1
+  echo "HP_LaserJet_Pro_M15w permanent ipp://localhost/printers/HP_LaserJet_Pro_M15w ipps://HP%20LaserJet._ipps._tcp.local/"
+  echo "Canon_TS3300 network none ipp://Canon%20TS3300._ipp._tcp.local/"
+  echo "Kancelar permanent ipp://localhost/printers/Office socket://10.0.0.9" ;;
+"lpstat -l -p") is_running || { echo "lpstat: Scheduler is not running." >&2; exit 1; }
+  printf 'printer HP_LaserJet_Pro_M15w is idle.  enabled since Thu Dec 24 05:00:00 2026\n\tForm mounted:\n\tContent types: any\n\tDescription: HP LaserJet v pracovně\n\tAlerts: toner-low-warning\n\tLocation: Pracovna\n\tConnection: direct\n'
+  printf 'printer Kancelar disabled since Thu Dec 24 05:00:00 2026 -\n\tUnable to locate printer.\n\tDescription: Kancelář\n\tAlerts: offline-report paused\n\tLocation: \n' ;;
+"lpstat -d") [ -s "$S/defaults" ] && echo "system default destination: $(cat "$S/defaults")" || echo "no system default destination" ;;
+"lpstat -o") is_running || { echo "lpstat: Scheduler is not running." >&2; exit 1; }; cat "$S/queue" ;;
+"lpoptions -d "*) echo "$2" > "$S/defaults" ;;
+"cancel "*) grep -q "^$1 " "$S/queue" || { echo "cancel: cancel-job failed: Not found" >&2; exit 1; }; sed -i "/^$1 /d" "$S/queue" ;;
+"lp -d "*) for f; do :; done; head -c4 "$f" | grep -q %PDF || exit 1; cp "$f" "$S/printed.pdf"; sleep 1
+  printf '%-23s %-13s %8.0f   %s\n' "$2-13" "$(id -un)" "$(stat -c %s "$f")" "Thu Dec 24 05:01:00 2026" >> "$S/queue"; echo "request id is $2-13 (1 file(s))" ;;
+*) echo "CUPS stub: unknown $*" >&2; exit 2 ;;
+esac

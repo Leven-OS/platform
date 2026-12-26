@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <!-- No password: the helper takes no input and only opens our phone service's port -->
+  <action id="@PROJECT_ID@.phone.protection">
+    <description>Let connected phones through the network protection</description>
+    <description xml:lang="cs">Pustit připojené telefony přes ochranu sítě</description>
+    <message>Letting connected phones through the network protection needs an administrator.</message>
+    <message xml:lang="cs">Pustit připojené telefony přes ochranu sítě smí jen správce.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@PHONE_PROTECTION@</annotate>
+  </action>
+</policyconfig>

@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Leven OS contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "leven-exe-details"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+pelite = "0.10"
+msi = "0.8"
+ico = "0.4"
+serde_json = "1"
+
+[profile.release]
+strip = "debuginfo"
+
+[workspace]

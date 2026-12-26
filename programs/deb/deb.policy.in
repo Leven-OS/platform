@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="@PROJECT_ID@.deb.instalovat">
+    <description>Install or remove a downloaded package</description>
+    <description xml:lang="cs">Nainstalovat nebo odebrat stažený balíček</description>
+    <message>A program from a downloaded file will be installed or removed for the whole computer.</message>
+    <message xml:lang="cs">Program ze staženého souboru se nainstaluje nebo odebere pro celý počítač.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@DEB_ADMIN@</annotate>
+  </action>
+</policyconfig>

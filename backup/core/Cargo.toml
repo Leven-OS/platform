@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Leven OS contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "leven-backup-core"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[[bin]]
+name = "leven-backup"
+path = "src/main.rs"
+
+[dependencies]
+# Open without following links, sync writes, drop cache before verifying
+rustix = { version = "1", features = ["fs"] }
+# The checksum guards against disk damage, not attackers
+md5 = "0.8"
+
+[profile.release]
+debug = 1
+
+[workspace]

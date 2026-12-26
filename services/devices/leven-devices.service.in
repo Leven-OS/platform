@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Leven OS contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Unit]
+Description=Spojení s telefonem a dalšími zařízeními
+PartOf=graphical-session.target
+StartLimitIntervalSec=60
+StartLimitBurst=6
+
+[Service]
+Type=dbus
+BusName=@PROJECT_ID@.Devices
+ExecStart=@DEVICES_BIN@
+Restart=on-failure
+RestartForceExitStatus=75
+SuccessExitStatus=75
+# A network flood kills only this service, not the computer
+MemoryHigh=120M
+MemoryMax=200M
+NoNewPrivileges=yes

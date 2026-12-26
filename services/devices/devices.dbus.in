@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=@PROJECT_ID@.Devices
+Exec=@DEVICES_BIN@
+@DEVICES_UNIT@

@@ -1,0 +1,7 @@
+#!/bin/bash
+# Stand-in for nmcli "connection import type X file Y": checks the file and passes it to the fake NetworkManager
+[ "$1 $2 $3 $5" = "connection import type file" ] || { echo "nmcli: unknown $*"; exit 2; }
+grep -q "$([ "$4" = wireguard ] && echo '^\[Interface\]' || echo '^remote ')" "$6" || { echo "Error: failed to import '$6'"; exit 1; }
+j=$(basename "$6"); j=${j%.*}
+[ "$4" = wireguard ] && ! [[ $j =~ ^[A-Za-z0-9_=+.-]{1,15}$ ]] && { echo "Error: The name of the WireGuard config must be a valid interface name"; exit 1; }
+busctl --address="$DBUS_SYSTEM_BUS_ADDRESS" call org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.levenos.Import add ss "$j" "$4" >/dev/null

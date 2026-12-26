@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Leven OS contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "leven-devices"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+# Engine pinned to a reviewed version, see docs/specification/22-dependencies.md
+zima-connect-net = { git = "https://github.com/jirkacepelka/zima-connect", rev = "802f5853341af9f53cdd8c1808645aaea6deb10b" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+qrcode = { version = "0.14", default-features = false }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+rustix = { version = "1", features = ["fs"] }
+anyhow = "1"
+
+[profile.release]
+strip = "debuginfo"
+
+[workspace]
