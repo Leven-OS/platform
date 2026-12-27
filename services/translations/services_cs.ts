@@ -32,4 +32,19 @@
   <message><source>The system didn't answer in time.</source><translation>Systém neodpověděl včas.</translation></message>
   <message><source>The system refused the change.</source><translation>Systém změnu odmítl.</translation></message>
 </context>
+<context>
+    <name>PowerModes</name>
+    <message>
+        <source>Save energy</source>
+        <translation>Šetřit energii</translation>
+    </message>
+    <message>
+        <source>Balanced</source>
+        <translation>Vyvážený</translation>
+    </message>
+    <message>
+        <source>Full power</source>
+        <translation>Plný výkon</translation>
+    </message>
+</context>
 </TS>
