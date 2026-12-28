@@ -14,7 +14,8 @@ public:
     {
         objects[Root][u"org.kde.KWin.InputDeviceManager"_s] = {{u"devicesSysNames"_s, QStringList{u"event1"_s, u"event2"_s, u"event3"_s}}};
         const QVariantMap sharedReason{{u"pointer"_s, true}, {u"touchpad"_s, false}, {u"alphaNumericKeyboard"_s, false}, {u"enabled"_s, true}, {u"pointerAcceleration"_s, 0.0},
-            {u"pointerAccelerationProfileAdaptive"_s, true}, {u"pointerAccelerationProfileFlat"_s, false}, {u"leftHanded"_s, false}, {u"naturalScroll"_s, false}};
+            {u"pointerAccelerationProfileAdaptive"_s, true}, {u"pointerAccelerationProfileFlat"_s, false}, {u"leftHanded"_s, false}, {u"naturalScroll"_s, false},
+            {u"scrollFactor"_s, 1.0}};
         auto keyboard = sharedReason, mouse = sharedReason, touch = sharedReason;
         keyboard.insert({{u"name"_s, u"Klávesnice s kolečkem"_s}, {u"alphaNumericKeyboard"_s, true}, {u"leftHanded"_s, true}});
         mouse.insert({{u"name"_s, u"Myš MX Master 3"_s}});
