@@ -16,6 +16,10 @@ using namespace Qt::StringLiterals;
 static const Bus::Goal Locale1{u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.locale1"_s};
 
 static KSharedConfig::Ptr file() { return KSharedConfig::openConfig(u"kxkbrc"_s, KConfig::NoGlobals); }
+static KSharedConfig::Ptr inputFile() { return KSharedConfig::openConfig(u"kcminputrc"_s, KConfig::NoGlobals); }
+static const QVariantMap TypingDefaults{{u"repeats"_s, true}, {u"delay"_s, 600}, {u"rate"_s, 25}, {u"numLock"_s, u"2"_s}, {u"caps"_s, QString()}, {u"compose"_s, QString()}, {u"perWindow"_s, false}};
+static bool isCaps(const QString &option) { return option.startsWith("caps:"_L1) || option == "ctrl:nocaps"_L1; }
+static bool isCompose(const QString &option) { return option.startsWith("compose:"_L1); }
 static QString arrangement(const QString &id) { return id.section(u'(', 0, 0); }
 static QString variant(const QString &id) { return id.section(u'(', 1).remove(u')'); }
 
@@ -88,6 +92,7 @@ void Keyboard::load()
     m_picked = join(g.readEntry("LayoutList"), g.readEntry("VariantList"));
     m_hotkey.clear();
     m_otherOptions.clear();
+    m_perWindow = g.readEntry("SwitchMode", u"Global"_s) == "Window"_L1;
     for (const auto &v : g.readEntry("Options").split(u',', Qt::SkipEmptyParts)) {
         if (v.startsWith("grp:"_L1) && m_hotkey.isEmpty())
             m_hotkey = v;
@@ -133,9 +138,72 @@ void Keyboard::save()
     g.writeEntry("Use", true, KConfig::Notify);
     g.writeEntry("ResetOldOptions", true, KConfig::Notify);
     g.writeEntry("Options", (m_otherOptions + (m_hotkey.isEmpty() ? QStringList() : QStringList{m_hotkey})).join(u','), KConfig::Notify);
+    g.writeEntry("SwitchMode", m_perWindow ? u"Window"_s : u"Global"_s, KConfig::Notify);
     m_error = file()->sync() ? QString() : tr("The settings couldn't be saved to the disk.");
     QDBusConnection::sessionBus().send(QDBusMessage::createSignal(u"/Layouts"_s, u"org.kde.keyboard"_s, u"reloadConfig"_s));
     Q_EMIT changed();
+}
+
+QVariantMap Keyboard::typing() const
+{
+    const auto g = inputFile()->group(u"Keyboard"_s);
+    QVariantMap s = TypingDefaults;
+    s[u"repeats"_s] = g.readEntry("KeyRepeat", u"repeat"_s) != "nothing"_L1;
+    s[u"delay"_s] = g.readEntry("RepeatDelay", 600);
+    s[u"rate"_s] = qRound(g.readEntry("RepeatRate", 25.0));
+    s[u"numLock"_s] = g.readEntry("NumLock", u"2"_s);
+    for (const auto &v : m_otherOptions) {
+        if (isCaps(v))
+            s[u"caps"_s] = v;
+        else if (isCompose(v))
+            s[u"compose"_s] = v;
+    }
+    s[u"perWindow"_s] = m_perWindow;
+    return s;
+}
+
+int Keyboard::typingChanges() const
+{
+    const auto now = typing();
+    int n = 0;
+    for (auto it = now.cbegin(); it != now.cend(); ++it)
+        n += it.value().toString() != TypingDefaults[it.key()].toString();
+    return n;
+}
+
+void Keyboard::setTyping(const QString &name, const QVariant &value)
+{
+    if (name == "caps"_L1 || name == "compose"_L1) {
+        m_otherOptions.removeIf(name == "caps"_L1 ? isCaps : isCompose);
+        if (!value.toString().isEmpty())
+            m_otherOptions << value.toString();
+        save();
+        return;
+    }
+    if (name == "perWindow"_L1) {
+        m_perWindow = value.toBool();
+        save();
+        return;
+    }
+    auto g = inputFile()->group(u"Keyboard"_s);
+    if (name == "repeats"_L1)
+        g.writeEntry("KeyRepeat", value.toBool() ? u"repeat"_s : u"nothing"_s, KConfig::Notify);
+    else if (name == "delay"_L1)
+        g.writeEntry("RepeatDelay", value.toInt(), KConfig::Notify);
+    else if (name == "rate"_L1)
+        g.writeEntry("RepeatRate", value.toInt(), KConfig::Notify);
+    else if (name == "numLock"_L1)
+        g.writeEntry("NumLock", value.toString(), KConfig::Notify);
+    m_error = inputFile()->sync() ? QString() : tr("The settings couldn't be saved to the disk.");
+    Q_EMIT changed();
+}
+
+void Keyboard::restoreTyping()
+{
+    const auto now = typing();
+    for (auto it = TypingDefaults.cbegin(); it != TypingDefaults.cend(); ++it)
+        if (now[it.key()].toString() != it.value().toString())
+            setTyping(it.key(), it.value());
 }
 
 void Keyboard::selection(const QString &id)

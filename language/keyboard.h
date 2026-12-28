@@ -15,12 +15,19 @@ class Keyboard : public QObject
     Q_PROPERTY(bool systemRunning MEMBER m_systemRunning NOTIFY changed)
     Q_PROPERTY(bool systemIsSame READ systemIsSame NOTIFY changed)
     Q_PROPERTY(QString error MEMBER m_error NOTIFY changed)
+    // repeats, delay, rate, numLock, caps, compose, perWindow
+    Q_PROPERTY(QVariantMap typing READ typing NOTIFY changed)
+    Q_PROPERTY(int typingChanges READ typingChanges NOTIFY changed)
 public:
     explicit Keyboard(QObject *parent = nullptr);
     // xkb cannot hold more
     static constexpr int Most = 4;
     QVariantList picked() const;
     bool systemIsSame() const { return m_system == m_picked; }
+    QVariantMap typing() const;
+    int typingChanges() const;
+    Q_INVOKABLE void setTyping(const QString &name, const QVariant &value);
+    Q_INVOKABLE void restoreTyping();
     Q_INVOKABLE void selection(const QString &id);
     Q_INVOKABLE void add(const QString &id);
     Q_INVOKABLE void remove(int index);
@@ -40,5 +47,5 @@ private:
     QMap<QString, QString> m_titles;
     QVariantList m_allLayouts;
     QString m_hotkey, m_error;
-    bool m_systemRunning = false;
+    bool m_systemRunning = false, m_perWindow = false;
 };
