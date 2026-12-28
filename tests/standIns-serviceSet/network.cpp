@@ -42,6 +42,10 @@ public:
 
         method_name(Wifi + u".RequestScan"_s, u"a{sv}"_s, false, [this](const auto &m) { respond(m); });
         method_name(Stored + u".GetSettings"_s, {}, false, [this](const auto &m) { respond(m, {QVariant::fromValue(m_savedData[m.path()])}); });
+        method_name(Stored + u".GetSecrets"_s, u"s"_s, false, [this](const auto &m) {
+            const Partitions secrets{{u"802-11-wireless-security"_s, {{u"psk"_s, m_passwords.value(m.path(), u"spravneheslo"_s)}}}};
+            respond(m, {QVariant::fromValue(secrets)});
+        });
         method_name(Stored + u".Update"_s, u"a{sa{sv}}"_s, true, [this](const auto &m) {
             auto n = qdbus_cast<Partitions>(m.arguments().at(0));
             // Like the real service: the old address format wins over the new
