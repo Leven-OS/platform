@@ -20,6 +20,11 @@ public:
         keyboard.insert({{u"name"_s, u"Klávesnice s kolečkem"_s}, {u"alphaNumericKeyboard"_s, true}, {u"leftHanded"_s, true}});
         mouse.insert({{u"name"_s, u"Myš MX Master 3"_s}});
         touch.insert({{u"name"_s, u"Touchpad"_s}, {u"touchpad"_s, true}, {u"naturalScroll"_s, true}, {u"tapToClick"_s, true}, {u"disableWhileTyping"_s, true}, {u"disableEventsOnExternalMouse"_s, false}});
+        for (const auto &j : {u"supportsMiddleEmulation"_s, u"supportsScrollOnButtonDown"_s}) mouse.insert(j, true);
+        for (const auto &j : {u"middleEmulation"_s, u"middleEmulationEnabledByDefault"_s, u"scrollOnButtonDown"_s, u"scrollOnButtonDownEnabledByDefault"_s}) mouse.insert(j, false);
+        for (const auto &j : {u"supportsClickMethodAreas"_s, u"supportsClickMethodClickfinger"_s, u"clickMethodClickfinger"_s, u"supportsLeftHanded"_s, u"supportsScrollEdge"_s, u"supportsScrollTwoFinger"_s, u"scrollTwoFinger"_s, u"tapAndDrag"_s, u"tapAndDragEnabledByDefault"_s}) touch.insert(j, true);
+        for (const auto &j : {u"clickMethodAreas"_s, u"leftHandedEnabledByDefault"_s, u"scrollEdge"_s, u"scrollEdgeEnabledByDefault"_s, u"tapDragLock"_s, u"tapDragLockEnabledByDefault"_s}) touch.insert(j, false);
+        touch.insert(u"tapFingerCount"_s, 3);
         objects[Root + u"/event1"_s][Devices] = keyboard;
         objects[Root + u"/event2"_s][Devices] = mouse;
         objects[Root + u"/event3"_s][Devices] = touch;
