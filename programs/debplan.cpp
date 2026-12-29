@@ -8,6 +8,12 @@ using namespace Qt::StringLiterals;
 namespace Deb {
 QString registry() { return u"/var/lib/" PROJECT_ID "/packages"_s; }
 
+bool isSystemPart(const QString &package)
+{
+    static const QRegularExpression part(u"^(leven-(system|desktop|design|greeter|updates|keyring|store)$|plasma-(desktop|workspace)|kwin|libkf6|qt6-|libqt6|systemd|linux-|grub|shim|init|libc6$|libc-bin$|base-|bash$|dpkg$|apt$|sudo$|pkexec$|polkitd$|login$|passwd$|greetd$|network-manager|pipewire|wireplumber|dbus|udev$|mesa-|xwayland$|ubuntu-|flatpak$|btrfs-progs$|cryptsetup)"_s);
+    return part.match(package).hasMatch();
+}
+
 Plan fromListing(const QString &listing, const QString &name)
 {
     Plan v;

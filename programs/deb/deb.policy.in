@@ -4,8 +4,8 @@
   <action id="@PROJECT_ID@.deb.instalovat">
     <description>Install or remove a downloaded package</description>
     <description xml:lang="cs">Nainstalovat nebo odebrat stažený balíček</description>
-    <message>A program from a downloaded file will be installed or removed for the whole computer.</message>
-    <message xml:lang="cs">Program ze staženého souboru se nainstaluje nebo odebere pro celý počítač.</message>
+    <message>A program will be installed or removed for the whole computer.</message>
+    <message xml:lang="cs">Program se nainstaluje nebo odebere pro celý počítač.</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
