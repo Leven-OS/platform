@@ -10,4 +10,4 @@ permissions:
   contents: write
 jobs:
   part:
-    uses: Leven-OS/.github/.github/workflows/part.yml@main
+    uses: Leven-OS/.github/.github/workflows/part.yml@claude/own-repository
