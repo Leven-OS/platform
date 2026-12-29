@@ -20,7 +20,7 @@
 using namespace Qt::StringLiterals;
 
 namespace {
-enum { Done = 0, Unavailable = 1, BadRequest = 2, Differs = 3, Sit = 4 };
+enum { Done = 0, Unavailable = 1, BadRequest = 2, Differs = 3, Sit = 4, Protected = 5 };
 
 struct Beh { int code; QString listing; };
 // System-wide .deb install and removal via pkexec; reads stdin, verifies hash and name
@@ -145,11 +145,23 @@ int install(const QString &fingerprint, const QString &name, const QString &labe
     return write(jot(name), QJsonDocument(o).toJson()) ? Done : Unavailable;
 }
 
+// A package that was not installed by us: preinstalled or from the terminal
+int removeInstalled(const QString &name, const QStringList &approved)
+{
+    const auto plan = Deb::fromListing(launch(u"apt-get"_s, {u"-s"_s, u"remove"_s, name}).listing, {});
+    if (Deb::isSystemPart(name) || std::any_of(plan.willVanish.cbegin(), plan.willVanish.cend(), Deb::isSystemPart))
+        return Protected;
+    if (plan.willVanish.isEmpty() || !smi(plan.willVanish, QStringList(approved) << name))
+        return Differs;
+    const auto b = launch(u"apt-get"_s, APT + QStringList{u"remove"_s, name}, true);
+    return b.code == 0 ? Done : end(b);
+}
+
 int remove(const QString &name, const QStringList &approved)
 {
     QFile z(jot(name));
     if (!z.open(QIODevice::ReadOnly))
-        return BadRequest;
+        return removeInstalled(name, approved);
     const auto o = QJsonDocument::fromJson(z.readAll()).object();
     const auto plan = Deb::fromListing(launch(u"apt-get"_s, {u"-s"_s, u"purge"_s, name}).listing, {});
     if (!smi(plan.willVanish, QStringList(approved) << name))

@@ -9,6 +9,8 @@ namespace Deb {
 inline const QRegularExpression NAME(QStringLiteral("^[a-z0-9][a-z0-9+.-]{1,99}$"));
 // Shared by the user window and the admin helper: what apt would do
 QString registry();
+// A package the system cannot work without, its removal is refused
+bool isSystemPart(const QString &package);
 // Packages installed from downloaded files, written only by the helper
 struct Plan {
     QString error;

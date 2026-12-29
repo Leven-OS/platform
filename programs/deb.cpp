@@ -513,16 +513,19 @@ bool launch(const QString &id, int number, const QStringList &files)
 
 QStringList vanishesWithRemoval(const QString &id)
 {
-    if (!id.startsWith("system:"_L1) || !NAME.match(id.mid(7)).hasMatch())
+    // "system:name" from a downloaded file, "apt:name" preinstalled or from the terminal
+    const bool ours = id.startsWith("system:"_L1);
+    const QString name = id.mid(ours ? 7 : 4);
+    if ((!ours && !id.startsWith("apt:"_L1)) || !NAME.match(name).hasMatch())
         return {};
     QProcess p;
     auto desktop = QProcessEnvironment::systemEnvironment();
     desktop.insert(u"LC_ALL"_s, u"C.UTF-8"_s);
     p.setProcessEnvironment(desktop);
-    p.start(u"apt-get"_s, {u"-s"_s, u"purge"_s, id.mid(7)}, QIODevice::ReadOnly);
+    p.start(u"apt-get"_s, {u"-s"_s, ours ? u"purge"_s : u"remove"_s, name}, QIODevice::ReadOnly);
     p.waitForFinished(30'000);
     auto v = fromListing(QString::fromUtf8(p.readAllStandardOutput()), {}).willVanish;
-    v.removeAll(id.mid(7));
+    v.removeAll(name);
     return v;
 }
 
@@ -542,6 +545,7 @@ QString administrator(const QStringList &co, const QString &file, const std::fun
     switch (p.exitStatus() == QProcess::NormalExit ? p.exitCode() : -1) {
     case 0: return {};
     case 3: return u"differs"_s;
+    case 5: return u"protected"_s;
     case 4: return u"network"_s;
     case 126: case 127: return u"secret"_s;
     default: return u"error"_s;

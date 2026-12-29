@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="@PROJECT_ID@.zerotier.join">
+    <description>Join the private network of a server</description>
+    <description xml:lang="cs">Připojit počítač do soukromé sítě serveru</description>
+    <message>This computer will join the private network of your server (ZeroTier) and stay in it until you remove the account.</message>
+    <message xml:lang="cs">Počítač vstoupí do soukromé sítě vašeho serveru (ZeroTier) a zůstane v ní, dokud účet neodeberete.</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@ZEROTIER_HELPER@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">join</annotate>
+  </action>
+  <!-- No password: it only undoes what the same person added -->
+  <action id="@PROJECT_ID@.zerotier.leave">
+    <description>Leave the private network of a server</description>
+    <description xml:lang="cs">Odpojit počítač ze soukromé sítě serveru</description>
+    <message>This computer will leave the private network of the server.</message>
+    <message xml:lang="cs">Počítač vystoupí ze soukromé sítě serveru.</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@ZEROTIER_HELPER@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">leave</annotate>
+  </action>
+</policyconfig>

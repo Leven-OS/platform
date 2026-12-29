@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Leven OS contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Connects the drives of added accounts after sign-in; does nothing without accounts
+[Unit]
+Description=Network drives of online accounts
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionPathExists=%E/@PROJECT_ID@/accounts.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/busctl --user --timeout=300 call @PROJECT_ID@.Accounts /Accounts @PROJECT_ID@.Accounts ConnectAll
+
+[Install]
+WantedBy=graphical-session.target
