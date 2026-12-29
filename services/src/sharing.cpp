@@ -36,9 +36,14 @@ bool Sharing::paired()
     return QFile::exists(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/" PROJECT_ID "/devices/paired"_s);
 }
 
+bool Sharing::needed()
+{
+    return paired() || QFile::exists(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/" PROJECT_ID ".everyone"_s);
+}
+
 void Sharing::wake()
 {
-    if (paired())
+    if (needed())
         restore();
 }
 
@@ -75,6 +80,18 @@ void Sharing::proved(const QString &method_name, const QVariantList &values)
 }
 
 void Sharing::turn_on(bool yes) { proved(u"turn_on"_s, {yes}); }
+void Sharing::answer(const QString &id, bool yes) { proved(u"answer"_s, {id, yes}); }
+void Sharing::setMode(const QString &mode)
+{
+    if (mode == "everyone"_L1) {
+        proved(u"everyone"_s, {true});
+    } else if (mode == "off"_L1) {
+        turn_on(false);
+    } else {
+        proved(u"everyone"_s, {false});
+        turn_on(true);
+    }
+}
 void Sharing::copyCode() const { QGuiApplication::clipboard()->setText(m_code.value(u"text"_s).toString()); }
 void Sharing::remove(const QString &id) { proved(u"remove"_s, {id}); }
 void Sharing::leave_now() { proved(u"leave_now"_s, {}); }
@@ -94,7 +111,7 @@ void Sharing::enqueue(const QString &method_name, const QVariantList &values)
     Bus::call(this, Service, method_name, values, [this](const QDBusMessage &o) {
         if (!Bus::failed(o))
             return;
-        const QString proc = errorCode(o) == "disappeared"_L1 ? tr("The file isn't there any more.") : tr("Connecting to phones isn't working. Look into Settings, Devices, Phone.");
+        const QString proc = errorCode(o) == "disappeared"_L1 ? tr("The file isn't there any more.") : tr("Sharing isn't working. Look into Settings, Devices, Phone.");
         Bus::call(this, {u"org.freedesktop.Notifications"_s, u"/org/freedesktop/Notifications"_s, u"org.freedesktop.Notifications"_s}, u"Notify"_s,
                           {tr("Phone"), 0u, u"dialog-warning"_s, tr("It couldn't be sent"), proc, QStringList{}, QVariantMap{}, -1}, {}, QDBusConnection::sessionBus());
     }, QDBusConnection::sessionBus());

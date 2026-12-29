@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Leven OS contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Phone and device link: Zima Connect engine, our rules and D-Bus; bus activated
-mod outgoing;
-mod network;
 mod file;
+mod network;
+mod outgoing;
 mod status;
+mod strangers;
 
 use anyhow::{anyhow, Result};
 use futures_util::StreamExt;
@@ -41,6 +42,9 @@ struct Service {
     end: tokio::sync::Notify,
     card: Mutex<Option<String>>,
     queue: tokio::sync::Notify,
+    /// The "Everyone" mode: LocalSend runs only while this is set
+    nearby: tokio::sync::Mutex<Option<zima_connect_net::localsend::LocalSend>>,
+    engine: tokio::sync::OnceCell<zima_connect_net::localsend::LocalSend>,
 }
 
 impl Service {
@@ -154,7 +158,8 @@ impl Service {
     async fn keep_sending(self: Arc<Self>, node: Node) {
         let mut attempt = 0;
         while self.node.lock().await.is_some() {
-            let waiting: Vec<_> = self.status.lock().unwrap().data.outgoing.iter().filter(|o| o.status != "error").cloned().collect();
+            let queued = |o: &&outgoing::Outgoing| o.status != "error" && !strangers::is_nearby(&o.receiver);
+            let waiting: Vec<_> = self.status.lock().unwrap().data.outgoing.iter().filter(queued).cloned().collect();
             let mut somebody = false;
             for o in &waiting {
                 match self.send_one(&node, o.clone()).await {
@@ -163,7 +168,7 @@ impl Service {
                 }
             }
             attempt = if somebody || waiting.is_empty() { 0 } else { attempt + 1 };
-            let remaining = self.status.lock().unwrap().data.outgoing.iter().any(|o| o.status != "error");
+            let remaining = self.status.lock().unwrap().data.outgoing.iter().any(|o| queued(&o));
             let spi = if remaining { outgoing::pause(attempt) } else { Duration::from_secs(24 * 3600) };
             let _ = tokio::time::timeout(spi, self.queue.notified()).await;
         }
@@ -243,6 +248,9 @@ impl Service {
         if files.iter().any(|s| !Path::new(s).exists()) {
             return Err("disappeared");
         }
+        if strangers::is_nearby(receiver) {
+            return self.send_nearby(receiver, files, text).await;
+        }
         let node = self.launch().await.map_err(|_| "start")?;
         let c = node.contacts().into_iter().find(|c| c.id == receiver).ok_or("unknown")?;
         let id = self.status.lock().unwrap().send(&c.id, &file::clean_name(&c.name), files, text, ted());
@@ -282,8 +290,9 @@ impl Service {
             json!({"id": c.id, "name": file::clean_name(&c.name), "platform": c.platform, "household": c.user_id.is_some(), "mine": c.mine, "person": c.user_name.as_deref().map(file::clean_name)})
         }).collect();
         let household = node.as_ref().and_then(|n| n.household_info()).map(|r| json!({"label": file::clean_name(&r.household), "person": file::clean_name(&r.me.name)}));
+        let (nearby, offer) = self.around().await;
         let s = self.status.lock().unwrap();
-        json!({"is_on": s.data.is_on, "is_running": node.is_some(), "ports": ports(), "name": computer_name(), "devices": devices, "household": household, "things": s.data.things, "outgoing": s.data.outgoing, "problem": *self.problem.lock().unwrap()}).to_string()
+        json!({"everyone": self.everyone(), "nearby": nearby, "offer": offer, "is_on": s.data.is_on, "is_running": node.is_some(), "ports": ports(), "name": computer_name(), "devices": devices, "household": household, "things": s.data.things, "outgoing": s.data.outgoing, "problem": *self.problem.lock().unwrap()}).to_string()
     }
 
     async fn code(self: &Arc<Self>) -> Result<String> {
@@ -356,6 +365,11 @@ impl Service {
         }
         let v: Result<Option<String>, &'static str> = match method_name.as_str() {
             "status" => {
+                if self.everyone() {
+                    if let Err(e) = self.start_nearby().await {
+                        eprintln!("Startup: {e:#}");
+                    }
+                }
                 if self.paired() && self.status.lock().unwrap().data.is_on {
                     if let Err(e) = self.launch().await {
                         eprintln!("Startup: {e:#}");
@@ -368,6 +382,7 @@ impl Service {
                     self.status.lock().unwrap().data.is_on = yes;
                     self.save();
                     if !yes {
+                        self.stop_nearby().await;
                         self.stop_playback().await;
                         should_finish = true;
                     } else if self.paired() {
@@ -376,6 +391,21 @@ impl Service {
                         }
                     }
                     change = true;
+                    Ok(None)
+                }
+                Err(_) => Err("parametr"),
+            },
+            "everyone" => match body.deserialize::<bool>() {
+                Ok(yes) => {
+                    change = true;
+                    self.set_everyone(yes).await.map(|_| None)
+                }
+                Err(_) => Err("parametr"),
+            },
+            "answer" => match body.deserialize::<(String, bool)>() {
+                Ok((id, yes)) => {
+                    self.answer_nearby(&id, yes).await;
+                    self.report("changed", None).await;
                     Ok(None)
                 }
                 Err(_) => Err("parametr"),
@@ -397,7 +427,7 @@ impl Service {
                         self.note_down(&n);
                         if sam(&n) {
                             self.stop_playback().await;
-                            should_finish = true;
+                            should_finish = !self.everyone();
                         }
                         change = true;
                         Ok(None)
@@ -420,7 +450,7 @@ impl Service {
                 Ok(n) => {
                     if sam(&n) {
                         self.stop_playback().await;
-                        should_finish = true;
+                        should_finish = !self.everyone();
                     }
                     change = true;
                     Ok(None)
@@ -456,7 +486,7 @@ impl Service {
 
     fn is_idle(&self) -> bool {
         let waiting = self.code_until.lock().unwrap().is_some_and(|k| k > Instant::now());
-        !waiting && !(self.paired() && self.status.lock().unwrap().data.is_on) && self.last_time.lock().unwrap().elapsed() > idle_time()
+        !waiting && !self.everyone() && !(self.paired() && self.status.lock().unwrap().data.is_on) && self.last_time.lock().unwrap().elapsed() > idle_time()
     }
 }
 
@@ -499,9 +529,10 @@ fn ports() -> Vec<u16> {
         .flatten()
         .filter_map(|f| Some(std::fs::read_link(f.ok()?.path()).ok()?.to_str()?.strip_prefix("socket:[")?.strip_suffix(']')?.to_owned()))
         .collect();
-    let mut v: Vec<u16> = ["/proc/self/net/udp", "/proc/self/net/udp6"]
+    // Every UDP socket and the listening TCP ones
+    let mut v: Vec<u16> = [("udp", ""), ("udp6", ""), ("tcp", "0A"), ("tcp6", "0A")]
         .iter()
-        .flat_map(|t| std::fs::read_to_string(t).unwrap_or_default().lines().skip(1).map(str::to_owned).collect::<Vec<_>>())
+        .flat_map(|(t, state)| std::fs::read_to_string(format!("/proc/self/net/{t}")).unwrap_or_default().lines().skip(1).filter(|r| state.is_empty() || r.split_whitespace().nth(3) == Some(*state)).map(str::to_owned).collect::<Vec<_>>())
         .filter_map(|r| {
             let s: Vec<&str> = r.split_whitespace().collect();
             let port = u16::from_str_radix(s.get(1)?.rsplit(':').next()?, 16).ok()?;
@@ -560,8 +591,10 @@ async fn main() -> Result<()> {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     let connection = zbus::Connection::session().await?;
+    let mut status = Status::load(&folder.join("status.json"));
+    status.abandon_nearby();
     let service = Arc::new(Service {
-        status: Mutex::new(Status::load(&folder.join("status.json"))),
+        status: Mutex::new(status),
         folder,
         node: Default::default(),
         connection: connection.clone(),
@@ -571,10 +604,23 @@ async fn main() -> Result<()> {
         end: Default::default(),
         queue: Default::default(),
         card: Default::default(),
+        nearby: Default::default(),
+        engine: Default::default(),
     });
     // Listen before taking the name so the first call is not lost
     let mut messaging = zbus::MessageStream::from(&connection);
     connection.request_name(format!("{ID}.Devices")).await?;
+
+    // "Everyone" survives a restart of the service, not the end of the session
+    if service.everyone() {
+        let s = service.clone();
+        tokio::spawn(async move {
+            if let Err(e) = s.start_nearby().await {
+                eprintln!("Startup: {e:#}");
+            }
+            s.report("changed", None).await;
+        });
+    }
 
     // systemd restarted us unasked: start and announce, the panel then opens new ports
     if service.paired() && service.status.lock().unwrap().data.is_on {
@@ -613,7 +659,8 @@ async fn main() -> Result<()> {
             // The engine searches only the interface default at start, so systemd restarts it
             _ = network_change.notified() => {
                 let fresh_one = network::defaults();
-                if fresh_one.is_some() && fresh_one != *service.card.lock().unwrap() && service.node.lock().await.is_some() {
+                let running = service.node.lock().await.is_some() || service.nearby.lock().await.is_some();
+                if fresh_one.is_some() && fresh_one != *service.card.lock().unwrap() && running {
                     eprintln!("Network changed, restarting");
                     again = true;
                     break;
@@ -621,6 +668,7 @@ async fn main() -> Result<()> {
             }
         }
     }
+    service.close_nearby().await;
     service.stop_playback().await;
     if again {
         std::process::exit(network::AGAIN);

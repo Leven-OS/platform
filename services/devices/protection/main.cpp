@@ -37,22 +37,30 @@ static QSet<QString> ports(uint uid, const QString &program)
                 numbersShown << o.mid(8, o.size() - 9).toLatin1();
     }
     QSet<QString> v;
-    for (const auto &table : {u"/proc/net/udp"_s, u"/proc/net/udp6"_s}) {
+    for (const auto &table : {u"/proc/net/udp"_s, u"/proc/net/udp6"_s, u"/proc/net/tcp"_s, u"/proc/net/tcp6"_s}) {
+        const bool tcp = table.contains("tcp"_L1);
         QFile f(table);
         if (!f.open(QIODevice::ReadOnly))
             continue;
         const auto lines = f.readAll().split('\n').mid(1);
         for (const auto &r : lines) {
             const auto s = r.simplified().split(' ');
-            if (s.size() < 10 || !numbersShown.contains(s[9]))
+            // Of TCP only listening sockets, not our own connections out
+            if (s.size() < 10 || !numbersShown.contains(s[9]) || (tcp && s[3] != "0A"))
                 continue;
             // 5353 is network discovery, allowed as a service below
             const int port = s[1].split(':').value(1).toInt(nullptr, 16);
             if (port >= 1024 && port != 5353)
-                v << QString::number(port);
+                v << QString::number(port) + (tcp ? u"/tcp"_s : u""_s);
         }
     }
     return v;
+}
+
+// "53317" is UDP, "53317/tcp" is TCP
+static QVariantList rule(const QString &zone, const QString &port)
+{
+    return {zone, port.section(u'/', 0, 0), port.endsWith("/tcp"_L1) ? u"tcp"_s : u"udp"_s};
 }
 
 static QDBusMessage protection(const QString &cast, const QString &method_name, const QVariantList &co)
@@ -92,7 +100,7 @@ int main(int argc, char **argv)
     const QString searching = u"mdns"_s;
     for (const auto &r : prior - newer)
         if (const QString z = r.section(u' ', 0, 0), co = r.section(u' ', 1); co != searching)
-            protection(u".zone"_s, u"removePort"_s, {z, co, u"udp"_s});
+            protection(u".zone"_s, u"removePort"_s, rule(z, co));
         else if (openButton.isEmpty())
             protection(u".zone"_s, u"removeService"_s, {z, searching});
     QSet<QString> added;
@@ -105,7 +113,7 @@ int main(int argc, char **argv)
             added << r;
     }
     for (const auto &r : newer) {
-        const auto o = protection(u".zone"_s, u"addPort"_s, {r.section(u' ', 0, 0), r.section(u' ', 1), u"udp"_s, 0});
+        const auto o = protection(u".zone"_s, u"addPort"_s, rule(r.section(u' ', 0, 0), r.section(u' ', 1)) << 0);
         if (o.type() == QDBusMessage::ErrorMessage && !o.errorMessage().startsWith("ALREADY_ENABLED"_L1))
             fprintf(stderr, "%s: %s\n", qPrintable(r), qPrintable(o.errorMessage())), v = 1;
     }
