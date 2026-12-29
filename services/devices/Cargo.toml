@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 # Engine pinned to a reviewed version, see docs/specification/22-dependencies.md
-zima-connect-net = { git = "https://github.com/jirkacepelka/zima-connect", rev = "802f5853341af9f53cdd8c1808645aaea6deb10b" }
+zima-connect-net = { git = "https://github.com/jirkacepelka/zima-connect", rev = "658dece9b931782caa99c57cb3081d09628346ac" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
 zbus = { version = "5", default-features = false, features = ["tokio"] }
 futures-util = "0.3"

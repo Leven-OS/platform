@@ -110,6 +110,13 @@ impl Status {
         self.data.following
     }
 
+    /// Nothing waits for a stranger's device: what was going there when we stopped has failed
+    pub fn abandon_nearby(&mut self) {
+        for o in self.data.outgoing.iter_mut().filter(|o| crate::strangers::is_nearby(&o.receiver) && o.status != "error") {
+            (o.status, o.reason) = ("error".into(), "interrupted".into());
+        }
+    }
+
     pub fn is_handled(&mut self, id: u64) {
         self.data.outgoing.retain(|v| v.id != id);
         self.data.things.retain(|v| v.id != id);

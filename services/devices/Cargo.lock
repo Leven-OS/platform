@@ -2030,6 +2030,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
+name = "leven-devices"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "futures-util",
+ "qrcode",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tokio",
+ "zbus",
+ "zima-connect-net",
+ "zip",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4256,22 +4272,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
-name = "leven-devices"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "futures-util",
- "qrcode",
- "rustix",
- "serde",
- "serde_json",
- "tokio",
- "zbus",
- "zima-connect-net",
- "zip",
-]
-
-[[package]]
 name = "walkdir"
 version = "2.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5044,7 +5044,7 @@ dependencies = [
 [[package]]
 name = "zima-connect-net"
 version = "0.1.0"
-source = "git+https://github.com/jirkacepelka/zima-connect?rev=802f5853341af9f53cdd8c1808645aaea6deb10b#802f5853341af9f53cdd8c1808645aaea6deb10b"
+source = "git+https://github.com/jirkacepelka/zima-connect?rev=658dece9b931782caa99c57cb3081d09628346ac#658dece9b931782caa99c57cb3081d09628346ac"
 dependencies = [
  "aes 0.8.4",
  "aes-gcm 0.10.3",

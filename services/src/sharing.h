@@ -15,6 +15,10 @@ class Sharing : public QObject
     // [{ id, name, platform, household = via server, mine, person }]
     Q_PROPERTY(QVariantList devices READ devices NOTIFY changed)
     Q_PROPERTY(QVariantList targets READ targets NOTIFY changed)
+    // off, mine, everyone
+    Q_PROPERTY(QString mode READ mode NOTIFY changed)
+    // The question about a stranger's file: { id, name, files: [{name, size}], size, is_text }
+    Q_PROPERTY(QVariantMap offer READ offer NOTIFY changed)
     // Failure code: start, is_off, service
     Q_PROPERTY(QString problem READ problem NOTIFY changed)
     Q_PROPERTY(QVariantMap code READ code NOTIFY codeEdited)
@@ -24,15 +28,20 @@ public:
     bool is_on() const { return m_status.value(QStringLiteral("is_on"), true).toBool(); }
     QVariantList devices() const { return m_status.value(QStringLiteral("devices")).toList(); }
     QVariantMap household() const { return m_status.value(QStringLiteral("household")).toMap(); }
-    QVariantList targets() const { return is_on() ? devices() : QVariantList(); }
+    QVariantList targets() const { return is_on() ? devices() + m_status.value(QStringLiteral("nearby")).toList() : QVariantList(); }
+    QString mode() const { return m_status.value(QStringLiteral("everyone")).toBool() ? QStringLiteral("everyone") : is_on() ? QStringLiteral("mine") : QStringLiteral("off"); }
+    QVariantMap offer() const { return m_status.value(QStringLiteral("offer")).toMap(); }
     QVariantList outgoing() const { return m_status.value(QStringLiteral("outgoing")).toList(); }
     QVariantList things() const { return m_status.value(QStringLiteral("things")).toList(); }
     QVariantList ports() const { return m_status.value(QStringLiteral("ports")).toList(); }
     QString problem() const { return m_problem; }
     QVariantMap code() const { return m_code; }
     static bool paired();
-    // Gets state only if a device is added, else the service is not woken
+    // A phone is added or "Everyone" is on, else the service is not woken
+    static bool needed();
     void wake();
+    Q_INVOKABLE void setMode(const QString &mode);
+    Q_INVOKABLE void answer(const QString &id, bool yes);
     Q_INVOKABLE void restore();
     Q_INVOKABLE void send(const QString &id, const QList<QUrl> &co);
     Q_INVOKABLE void sendText(const QString &id, const QString &text);

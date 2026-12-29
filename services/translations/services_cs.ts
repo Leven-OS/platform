@@ -24,7 +24,7 @@
   <message><source>Phone</source><translation>Telefon</translation></message>
   <message><source>It couldn't be sent</source><translation>Nepodařilo se odeslat</translation></message>
   <message><source>The file isn't there any more.</source><translation>Soubor už neexistuje.</translation></message>
-  <message><source>Connecting to phones isn't working. Look into Settings, Devices, Phone.</source><translation>Spojení s telefony nefunguje. Podívejte se do Nastavení, Zařízení, Telefon.</translation></message>
+  <message><source>Sharing isn't working. Look into Settings, Devices, Phone.</source><translation>Sdílení nefunguje. Podívejte se do Nastavení, Zařízení, Telefon.</translation></message>
 </context>
 <context><name>Bus</name>
   <message><source>An administrator has to allow this change.</source><translation>Tuto změnu musí povolit správce.</translation></message>
