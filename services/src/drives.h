@@ -14,6 +14,8 @@ class Drives : public QObject
 public:
     explicit Drives(bool shouldReport, QObject *parent = nullptr);
     QVariantList list() const { return m_list; }
+    // "ask" shows a notification, "open" opens a newly plugged drive, "nothing" stays quiet
+    void setArrival(const QString &arrival) { m_arrival = arrival; }
     Q_INVOKABLE void open_up(const QString &id);
     void attach(const QString &id, const std::function<void(const QByteArray &path)> &done);
     Q_INVOKABLE void eject(const QString &id);
@@ -40,4 +42,5 @@ private:
     QMap<QString, uint> m_notification;
     QMap<uint, QString> m_forOpening;
     bool m_shouldReport, m_first = true;
+    QString m_arrival = QStringLiteral("ask");
 };

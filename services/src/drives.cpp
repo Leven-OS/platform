@@ -48,17 +48,26 @@ void Drives::build()
         v << QVariantMap{{u"id"_s, id}, {u"disk"_s, disk}, {u"label"_s, label}, {u"path"_s, is_attached(id)}, {u"working"_s, m_working.contains(disk)},
                          {u"uuid"_s, block(u"IdUUID"_s)}, {u"typ"_s, block(u"IdType"_s)}, {u"extent"_s, block(u"Size"_s)}};
     }
+    QSet<QString> arrived;
     if (m_tree.is_running()) {
         const auto newer = arePresent - std::exchange(m_known, arePresent);
         if (!std::exchange(m_first, false) && m_shouldReport)
-            for (const auto &d : std::as_const(v))
-                if (const auto m = d.toMap(); newer.contains(m[u"id"_s].toString()))
-                    notify(m[u"disk"_s].toString(), m[u"label"_s].toString(), tr("The drive is connected."), false, m[u"id"_s].toString());
+            arrived = newer;
     }
-    if (v == m_list)
-        return;
-    m_list = v;
-    Q_EMIT changed();
+    if (v != m_list) {
+        m_list = v;
+        Q_EMIT changed();
+    }
+    for (const auto &d : std::as_const(v)) {
+        const auto m = d.toMap();
+        const QString id = m[u"id"_s].toString();
+        if (!arrived.contains(id))
+            continue;
+        if (m_arrival == u"open"_s)
+            open_up(id);
+        else if (m_arrival != u"nothing"_s)
+            notify(m[u"disk"_s].toString(), m[u"label"_s].toString(), tr("The drive is connected."), false, id);
+    }
 }
 
 void Drives::open_up(const QString &id)
