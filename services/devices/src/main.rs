@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Leven OS contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Phone and device link: Zima Connect engine, our rules and D-Bus; bus activated
+//! Phone and device link: Leven Connect engine, our rules and D-Bus; bus activated
 mod file;
 mod network;
 mod outgoing;
@@ -38,7 +38,7 @@ struct Service {
     last_time: Mutex<Instant>,
     code_until: Mutex<Option<Instant>>,
     problem: Mutex<&'static str>,
-    /// The engine keeps the port open after stop (Zima Connect 802f585), only exit closes it
+    /// The engine keeps the port open after stop (Leven Connect 802f585), only exit closes it
     end: tokio::sync::Notify,
     card: Mutex<Option<String>>,
     queue: tokio::sync::Notify,
